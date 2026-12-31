@@ -5,7 +5,7 @@ It is a ledger, not a marketing page. Dials: ENERGY 1, RHYTHM 2, MOTION 1.
 
 **Product facts** (from the schema and engine): AI system inventory, four-pillar risk assessment
 (bias, privacy, transparency, security), rule-generated mitigations, audit log, maturity score.
-No authentication yet; one demo workspace.
+No authentication; one demo workspace with two demo personas.
 
 ## Decisions and reasons
 
@@ -25,11 +25,21 @@ No authentication yet; one demo workspace.
 
 ## Layout
 
-- Desktop (from 1024px): fixed 232px sidebar, top bar, content column up to 1152px.
-- Below 1024px: the sidebar becomes a drawer opened from the top bar.
-- Tables reflow into labelled record blocks when their container is narrower than 896px; no horizontal scrolling.
-- Spacing steps: 4, 8, 12, 16, 24, 32px. 24px between page sections, 16px inside a surface.
-- Dashboard order: maturity and counts, then distribution and activity, then the inventory.
+- The shell is exactly the viewport height. Sidebar, top bar and footer stay put; only the content scrolls.
+- Desktop (from 1024px): sidebar 256px, collapsible to 64px. Below that it is a drawer.
+- Dashboard order: four counts, then maturity beside "Needs attention", then risk distribution beside
+  activity, then the inventory.
+- The mitigation queue keeps its header, filters and pager in view on screens at least 1024 by 736px.
+  Its table scrolls both ways inside its own pane. Smaller screens scroll the whole page.
+- Other tables reflow into labelled record blocks when their container is narrower than 896px.
+- Phones see the queue's search box; the other filters open from one button.
+- Spacing steps: 4, 8, 12, 16, 24, 32px. 16px between dashboard sections and inside a surface.
+
+## Identity
+
+- Mark: four tiles for the four pillars, one corner cut, in `--brand-fill`.
+- The demo persona is chosen on `/login` and remembered in the browser. It is not authentication;
+  the server only uses it to name the actor in the audit log.
 
 ## Type
 
