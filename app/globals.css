@@ -1,26 +1,182 @@
 @import "tailwindcss";
 
+/*
+ * Every colour in the app is declared here, once, as light-dark(light, dark).
+ * Components use the token utilities (bg-card, text-foreground, ...) or var(--...).
+ * See docs/DESIGN.md. `npm run verify:ui` checks usage and contrast.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+
+  /* Surfaces and text */
+  --page: light-dark(#f6f5f3, #111012);
+  --surface: light-dark(#ffffff, #1d1c20);
+  --surface-inset: light-dark(#f8f7f5, #141316);
+  --sunken: light-dark(#efedea, #29272e);
+  --track: light-dark(#e6e3de, #312f37);
+  --line: light-dark(#dedbd6, #37343d);
+  --line-input: light-dark(#cbc7c1, #44414b);
+  --line-strong: light-dark(#85807a, #7d7885);
+  --ink: light-dark(#1c1a1f, #ecebee);
+  --ink-muted: light-dark(#56525a, #bcb8c3);
+
+  /* Plum: --brand is text and bars, --brand-fill is button background */
+  --brand: light-dark(#6d2e5b, #dfa3ca);
+  --brand-fill: light-dark(#6d2e5b, #87446f);
+  --brand-fill-hover: light-dark(#56224a, #98507e);
+  --on-brand: light-dark(#ffffff, #fdf4fa);
+  --brand-soft: light-dark(#f4e9f0, #2f2030);
+  --focus: light-dark(#8a3f74, #e8b7d6);
+
+  --danger-text: light-dark(#97191c, #ffaaa4);
+  --danger-bg: light-dark(#fdeceb, #3a1c1c);
+  --warn-text: light-dark(#7c4300, #f2c57a);
+  --warn-bg: light-dark(#fcf0da, #33260f);
+
+  --scrim: light-dark(#1c1a1f80, #000000a6);
+
+  --risk-minimal-fill: light-dark(#047857, #34d399);
+  --risk-minimal-text: light-dark(#065f46, #6ee7b7);
+  --risk-minimal-bg: light-dark(#e3f5ee, #0f2a21);
+  --risk-low-fill: light-dark(#0369a1, #38bdf8);
+  --risk-low-text: light-dark(#075985, #7dd3fc);
+  --risk-low-bg: light-dark(#e4f1fa, #0e2636);
+  --risk-medium-fill: light-dark(#a16207, #fbbf24);
+  --risk-medium-text: light-dark(#7a4a06, #fcd34d);
+  --risk-medium-bg: light-dark(#fbf0d6, #322508);
+  --risk-high-fill: light-dark(#c2410c, #fb923c);
+  --risk-high-text: light-dark(#933012, #fdba74);
+  --risk-high-bg: light-dark(#fdede2, #37200f);
+  --risk-critical-fill: light-dark(#b91c1c, #f87171);
+  --risk-critical-text: light-dark(#991b1b, #fca5a5);
+  --risk-critical-bg: light-dark(#fde8e8, #3a1a1c);
+
+  /* shadcn/ui semantic names, mapped onto the tokens above */
+  --background: var(--page);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--brand-fill);
+  --primary-foreground: var(--on-brand);
+  --secondary: var(--sunken);
+  --secondary-foreground: var(--ink);
+  --muted: var(--sunken);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--sunken);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger-text);
+  --border: var(--line);
+  --input: var(--line-input);
+  --ring: var(--focus);
 }
+
+/* Set by the theme switcher. Without the attribute, the system preference applies. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* The Radix state attributes used by the shadcn/ui components. */
+@custom-variant data-checked (&:where([data-state="checked"]));
+@custom-variant data-placeholder (&:where([data-placeholder]));
+@custom-variant data-disabled (&:where([data-disabled]:not([data-disabled="false"])));
 
 @theme inline {
+  /* No default Tailwind palette: bg-slate-50 and friends produce nothing. */
+  --color-*: initial;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--brand-fill-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-inset: var(--surface-inset);
+  --color-track: var(--track);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-scrim: var(--scrim);
+  --color-danger-bg: var(--danger-bg);
+  --color-warn-text: var(--warn-text);
+  --color-warn-bg: var(--warn-bg);
+  --color-risk-minimal-text: var(--risk-minimal-text);
+  --color-risk-minimal-bg: var(--risk-minimal-bg);
+  --color-risk-low-text: var(--risk-low-text);
+  --color-risk-low-bg: var(--risk-low-bg);
+  --color-risk-medium-text: var(--risk-medium-text);
+  --color-risk-medium-bg: var(--risk-medium-bg);
+  --color-risk-high-text: var(--risk-high-text);
+  --color-risk-high-bg: var(--risk-high-bg);
+  --color-risk-critical-text: var(--risk-critical-text);
+  --color-risk-critical-bg: var(--risk-critical-bg);
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    border-color: var(--border);
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background: var(--page);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  input[type="radio"] {
+    accent-color: var(--brand);
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
