@@ -6,7 +6,7 @@ mature your governance is, with an audit trail of every change.
 
 | | |
 | --- | --- |
-| **Live demo** | Pending: not deployed yet |
+| **Live demo** | https://ai-governance-umber.vercel.app |
 | **Repository** | https://github.com/Aayush-1205/ai-governance |
 
 ## Approach and design highlights
