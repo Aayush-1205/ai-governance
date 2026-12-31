@@ -10,13 +10,13 @@ import {
   type MitigationStatus,
 } from "@prisma/client";
 import type { z } from "zod";
-import { DEMO_ORG_SLUG } from "../src/lib/governance/demo";
-import { generateMitigations } from "../src/lib/governance/mitigations";
+import { DEMO_ORG_SLUG } from "../lib/governance/demo";
+import { generateMitigations } from "../lib/governance/mitigations";
 import {
   METHODOLOGY_VERSION,
   resolveRiskThresholds,
   scoreAssessment,
-} from "../src/lib/governance/scoring";
+} from "../lib/governance/scoring";
 import {
   AiSystemProfileSchema,
   AssessmentAnswersSchema,
@@ -33,7 +33,7 @@ import {
   UserPreferencesSchema,
   type AssessmentAnswers,
   type SystemType,
-} from "../src/lib/schemas";
+} from "../lib/schemas";
 
 const prisma = new PrismaClient();
 

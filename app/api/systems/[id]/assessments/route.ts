@@ -1,21 +1,21 @@
 import { Prisma } from "@prisma/client";
 import type { NextRequest } from "next/server";
-import { ApiError, handle, notFound, ok, readJson } from "@/src/lib/api/http";
-import { getWorkspaceContext } from "@/src/lib/auth/context";
-import { db } from "@/src/lib/db";
-import { writeAudit } from "@/src/lib/governance/audit";
-import { dedupeMitigations, generateMitigations } from "@/src/lib/governance/mitigations";
+import { ApiError, handle, notFound, ok, readJson } from "@/lib/api/http";
+import { getWorkspaceContext } from "@/lib/auth/context";
+import { db } from "@/lib/db";
+import { writeAudit } from "@/lib/governance/audit";
+import { dedupeMitigations, generateMitigations } from "@/lib/governance/mitigations";
 import {
   METHODOLOGY_VERSION,
   resolveRiskThresholds,
   scoreAssessment,
-} from "@/src/lib/governance/scoring";
+} from "@/lib/governance/scoring";
 import {
   GovernanceContextSchema,
   PillarScoresSchema,
   ReviewMetadataSchema,
   SubmitAssessmentSchema,
-} from "@/src/lib/schemas";
+} from "@/lib/schemas";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -23,7 +23,7 @@ export async function POST(request: NextRequest, { params }: Context) {
   return handle(async () => {
     const { id } = await params;
     const { answers, ...review } = SubmitAssessmentSchema.parse(await readJson(request));
-    const context = await getWorkspaceContext();
+    const context = await getWorkspaceContext(request);
 
     try {
       const result = await db.$transaction(

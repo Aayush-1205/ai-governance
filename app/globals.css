@@ -180,3 +180,6 @@
     }
   }
 }
+
+/* Wide and tall enough to keep a page's toolbar and footer in view. */
+@custom-variant pinned (@media (min-width: 64rem) and (min-height: 46rem));

@@ -1,7 +1,7 @@
 import { connection } from "next/server";
-import { handle, ok } from "@/src/lib/api/http";
-import { getWorkspaceContext } from "@/src/lib/auth/context";
-import { getDashboardData } from "@/src/lib/governance/queries";
+import { handle, ok } from "@/lib/api/http";
+import { getWorkspaceContext } from "@/lib/auth/context";
+import { getDashboardData } from "@/lib/governance/queries";
 
 export async function GET() {
   await connection();

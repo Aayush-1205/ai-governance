@@ -4,14 +4,14 @@ import {
   dedupeMitigations,
   generateMitigations,
   isMitigationOverdue,
-} from "../src/lib/governance/mitigations";
-import { governanceMaturity } from "../src/lib/governance/maturity";
+} from "../lib/governance/mitigations";
+import { governanceMaturity } from "../lib/governance/maturity";
 import {
   ASSESSMENT_QUESTIONS,
   previewAssessment,
   resolveRiskThresholds,
   scoreAssessment,
-} from "../src/lib/governance/scoring";
+} from "../lib/governance/scoring";
 import {
   AssessmentAnswersSchema,
   GovernanceContextSchema,
@@ -19,7 +19,7 @@ import {
   type AssessmentAnswers,
   type GovernanceContext,
   type QuestionId,
-} from "../src/lib/schemas";
+} from "../lib/schemas";
 
 let passed = 0;
 function check(name: string, run: () => void) {

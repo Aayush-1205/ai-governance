@@ -1,10 +1,10 @@
 import type { NextRequest } from "next/server";
-import { ApiError, handle, notFound, ok, readJson } from "@/src/lib/api/http";
-import { getWorkspaceContext } from "@/src/lib/auth/context";
-import { db } from "@/src/lib/db";
-import { writeAudit } from "@/src/lib/governance/audit";
-import { ALLOWED_MITIGATION_TRANSITIONS, withOverdue } from "@/src/lib/governance/mitigations";
-import { MitigationTrackingSchema, UpdateMitigationSchema } from "@/src/lib/schemas";
+import { ApiError, handle, notFound, ok, readJson } from "@/lib/api/http";
+import { getWorkspaceContext } from "@/lib/auth/context";
+import { db } from "@/lib/db";
+import { writeAudit } from "@/lib/governance/audit";
+import { ALLOWED_MITIGATION_TRANSITIONS, withOverdue } from "@/lib/governance/mitigations";
+import { MitigationTrackingSchema, UpdateMitigationSchema } from "@/lib/schemas";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -12,7 +12,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   return handle(async () => {
     const { id } = await params;
     const { status, tracking } = UpdateMitigationSchema.parse(await readJson(request));
-    const context = await getWorkspaceContext();
+    const context = await getWorkspaceContext(request);
 
     const updated = await db.$transaction(async (tx) => {
       const existing = await tx.mitigation.findFirst({

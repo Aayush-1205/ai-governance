@@ -1,19 +1,19 @@
 import { isDeepStrictEqual } from "node:util";
 import { connection, type NextRequest } from "next/server";
 import { z } from "zod";
-import { ApiError, handle, notFound, ok, readJson } from "@/src/lib/api/http";
-import { getWorkspaceContext } from "@/src/lib/auth/context";
-import { db } from "@/src/lib/db";
-import { writeAudit } from "@/src/lib/governance/audit";
-import { isSeededSystem, SEEDED_DELETE_MESSAGE } from "@/src/lib/governance/demo";
-import { getAiSystemDetail } from "@/src/lib/governance/queries";
+import { ApiError, handle, notFound, ok, readJson } from "@/lib/api/http";
+import { getWorkspaceContext } from "@/lib/auth/context";
+import { db } from "@/lib/db";
+import { writeAudit } from "@/lib/governance/audit";
+import { isSeededSystem, SEEDED_DELETE_MESSAGE } from "@/lib/governance/demo";
+import { getSystemDetail } from "@/lib/governance/queries";
 import {
   AiSystemProfileInputSchema,
   CLEARABLE_PROFILE_FIELDS,
   GovernanceContextInputSchema,
   GovernanceContextSchema,
   UpdateAiSystemSchema,
-} from "@/src/lib/schemas";
+} from "@/lib/schemas";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -31,7 +31,7 @@ export async function GET(_request: NextRequest, { params }: Context) {
   return handle(async () => {
     const { id } = await params;
     const { organizationId } = await getWorkspaceContext();
-    const detail = await getAiSystemDetail(organizationId, id);
+    const detail = await getSystemDetail(organizationId, id);
     if (!detail) throw notFound("AI system");
     return ok(detail);
   });
@@ -43,7 +43,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     const { profile, governanceContext, ...fields } = UpdateAiSystemSchema.parse(
       await readJson(request),
     );
-    const context = await getWorkspaceContext();
+    const context = await getWorkspaceContext(request);
 
     const updated = await db.$transaction(async (tx) => {
       const where = { id, organizationId: context.organizationId, isDeleted: false };
@@ -107,10 +107,10 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   });
 }
 
-export async function DELETE(_request: NextRequest, { params }: Context) {
+export async function DELETE(request: NextRequest, { params }: Context) {
   return handle(async () => {
     const { id } = await params;
-    const context = await getWorkspaceContext();
+    const context = await getWorkspaceContext(request);
     const deletedAt = new Date();
 
     // There is no login on the public demo, so visitors must not remove its sample data.

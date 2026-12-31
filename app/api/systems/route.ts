@@ -1,10 +1,10 @@
 import { connection, type NextRequest } from "next/server";
-import { handle, ok, queryObject, readJson } from "@/src/lib/api/http";
-import { getWorkspaceContext } from "@/src/lib/auth/context";
-import { db } from "@/src/lib/db";
-import { writeAudit } from "@/src/lib/governance/audit";
-import { listAiSystems } from "@/src/lib/governance/queries";
-import { CreateAiSystemSchema, SystemListQuerySchema } from "@/src/lib/schemas";
+import { handle, ok, queryObject, readJson } from "@/lib/api/http";
+import { getWorkspaceContext } from "@/lib/auth/context";
+import { db } from "@/lib/db";
+import { writeAudit } from "@/lib/governance/audit";
+import { listAiSystems } from "@/lib/governance/queries";
+import { CreateAiSystemSchema, SystemListQuerySchema } from "@/lib/schemas";
 
 export async function GET(request: NextRequest) {
   await connection();
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   return handle(async () => {
     const body = CreateAiSystemSchema.parse(await readJson(request));
-    const context = await getWorkspaceContext();
+    const context = await getWorkspaceContext(request);
 
     const system = await db.$transaction(async (tx) => {
       const created = await tx.aiSystem.create({

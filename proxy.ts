@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { db } from "./src/lib/db";
-import { DEMO_ORG_SLUG } from "./src/lib/governance/demo";
-import { updateSession } from "./src/lib/supabase/proxy";
+import { db } from "./lib/db";
+import { DEMO_ORG_SLUG } from "./lib/governance/demo";
+import { updateSession } from "./lib/supabase/proxy";
 
 // Lives at the project root because `app/` does.
 export async function proxy(request: NextRequest) {

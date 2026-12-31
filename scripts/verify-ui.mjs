@@ -8,7 +8,7 @@ const walk = (dir) =>
     return statSync(path).isDirectory() ? walk(path) : [path];
   });
 
-const files = [...walk("app"), ...walk("src")].filter((f) => /\.(tsx?|css)$/.test(f));
+const files = ["app", "components", "hooks", "lib", "store"].flatMap((dir) => [...walk(dir)]).filter((f) => /\.(tsx?|css)$/.test(f));
 const css = readFileSync("app/globals.css", "utf8");
 const problems = [];
 
