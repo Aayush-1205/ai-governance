@@ -4,7 +4,7 @@
 import { ApiError } from "../api/http";
 import { db } from "../db";
 
-export const DEMO_ORG_SLUG = "palnova-demo";
+import { DEMO_ORG_SLUG } from "../governance/demo";
 
 export type WorkspaceContext = { organizationId: string; actorId: string | null };
 

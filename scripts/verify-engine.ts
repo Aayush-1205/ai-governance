@@ -8,6 +8,7 @@ import {
 import { governanceMaturity } from "../src/lib/governance/maturity";
 import {
   ASSESSMENT_QUESTIONS,
+  previewAssessment,
   resolveRiskThresholds,
   scoreAssessment,
 } from "../src/lib/governance/scoring";
@@ -174,6 +175,20 @@ check("partial governanceContext does not wipe arrays", () => {
   const merged = GovernanceContextSchema.parse({ ...stored, ...governanceContext });
   assert.deepEqual(merged.dataCategories, ["Health data"]);
   assert.deepEqual(merged.subprocessors, ["Host"]);
+});
+
+check("preview waits for complete pillars and never shows NaN", () => {
+  const input = { governanceContext: plain, deploymentStage: "PROTOTYPE" as const };
+  const empty = previewAssessment({ ...input, answers: {} });
+  assert.deepEqual([empty.pillarScores, empty.result], [{}, null]);
+  const some = previewAssessment({
+    ...input,
+    answers: { bias_1: 3, bias_2: 3, bias_3: 3, bias_4: 3, privacy_1: 2 },
+  });
+  assert.deepEqual(some.pillarScores, { bias: 100 });
+  assert.equal(some.result, null);
+  assert.equal(previewAssessment({ ...input, answers: flat(3) }).result?.riskLevel, "CRITICAL");
+  assert.throws(() => score({ bias_1: 2 } as never));
 });
 
 console.log(`\n${passed} checks passed`);

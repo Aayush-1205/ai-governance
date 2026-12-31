@@ -3,34 +3,16 @@ import { handle, ok, queryObject, readJson } from "@/src/lib/api/http";
 import { getWorkspaceContext } from "@/src/lib/auth/context";
 import { db } from "@/src/lib/db";
 import { writeAudit } from "@/src/lib/governance/audit";
+import { listAiSystems } from "@/src/lib/governance/queries";
 import { CreateAiSystemSchema, SystemListQuerySchema } from "@/src/lib/schemas";
 
 export async function GET(request: NextRequest) {
   await connection();
 
   return handle(async () => {
-    const { search, ...filters } = SystemListQuerySchema.parse(
-      queryObject(request.nextUrl.searchParams),
-    );
+    const filters = SystemListQuerySchema.parse(queryObject(request.nextUrl.searchParams));
     const { organizationId } = await getWorkspaceContext();
-
-    const systems = await db.aiSystem.findMany({
-      where: {
-        ...filters,
-        organizationId,
-        isDeleted: false,
-        ...(search && {
-          OR: [
-            { name: { contains: search, mode: "insensitive" } },
-            { department: { contains: search, mode: "insensitive" } },
-          ],
-        }),
-      },
-      orderBy: { createdAt: "desc" },
-      include: { owner: { select: { id: true, name: true } } },
-    });
-
-    return ok(systems);
+    return ok(await listAiSystems(organizationId, filters));
   });
 }
 

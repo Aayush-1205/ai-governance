@@ -199,15 +199,63 @@ export const AuditMetadataSchema = z.record(z.string(), z.json());
 // Strict objects: unknown or engine-controlled keys (status, riskLevel,
 // overallRiskScore) are rejected rather than silently dropped.
 
-const NameSchema = z.string().trim().min(2).max(200);
+export const LIMITS = {
+  name: 200,
+  longText: 2000,
+  shortText: 200,
+  url: 500,
+  note: 1000,
+  listItems: 20,
+  listItem: 60,
+} as const;
+
+// Trimmed first, so whitespace alone never satisfies a minimum.
+const text = (min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .min(min, min === 1 ? "Add a note explaining this change." : `Enter at least ${min} characters.`)
+    .max(max, `Use ${max} characters or fewer.`);
+const optionalText = (max: number) =>
+  z.string().trim().max(max, `Use ${max} characters or fewer.`).optional();
+const textList = () =>
+  z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, "Remove the empty item.")
+        .max(LIMITS.listItem, `Use ${LIMITS.listItem} characters or fewer for each item.`),
+    )
+    .max(LIMITS.listItems, `Use ${LIMITS.listItems} items or fewer.`)
+    .default([]);
+
+const NameSchema = text(2, LIMITS.name);
+
+// Limits apply to what callers send. The schemas above stay lenient because they
+// also parse stored rows, and an older long value must not break a page.
+export const AiSystemProfileInputSchema = AiSystemProfileSchema.extend({
+  description: text(10, LIMITS.longText),
+  usagePurpose: text(5, LIMITS.longText),
+  vendor: optionalText(LIMITS.shortText),
+  modelVersion: optionalText(LIMITS.shortText),
+  affectedUserGroup: optionalText(LIMITS.shortText),
+  docsUrl: WebUrlSchema.max(LIMITS.url, `Use ${LIMITS.url} characters or fewer.`).optional(),
+});
+
+export const GovernanceContextInputSchema = GovernanceContextSchema.extend({
+  dataCategories: textList(),
+  complianceFrameworks: textList(),
+  subprocessors: textList(),
+});
 
 export const CreateAiSystemSchema = z.strictObject({
   name: NameSchema,
   department: NameSchema,
   systemType: SystemTypeSchema,
   deploymentStage: z.enum(DeploymentStage).default("PROTOTYPE"),
-  profile: AiSystemProfileSchema,
-  governanceContext: GovernanceContextSchema,
+  profile: AiSystemProfileInputSchema,
+  governanceContext: GovernanceContextInputSchema,
 });
 
 // Keys of a full schema, each optional and with no default. The route merges the
@@ -216,6 +264,14 @@ export const CreateAiSystemSchema = z.strictObject({
 function patchOf<K extends string>(shape: Record<K, unknown>) {
   return z.partialRecord(z.enum(Object.keys(shape) as [K, ...K[]]), z.unknown());
 }
+
+// Optional profile fields a PATCH may clear by sending null.
+export const CLEARABLE_PROFILE_FIELDS = [
+  "vendor",
+  "modelVersion",
+  "affectedUserGroup",
+  "docsUrl",
+] as const;
 
 export const UpdateAiSystemSchema = z
   .strictObject({
@@ -235,6 +291,16 @@ export const SubmitAssessmentSchema = z.strictObject({
   confidence: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
 });
 
+// Statuses that must be explained, and the tracking field that holds the note.
+export const STATUS_NOTE_FIELD: Partial<
+  Record<MitigationStatus, "blockedBy" | "failureReason" | "verificationNotes">
+> = {
+  BLOCKED: "blockedBy",
+  FAILED: "failureReason",
+  COMPLETED: "verificationNotes",
+  ACCEPTED_RISK: "verificationNotes",
+};
+
 // Whether a status change is allowed depends on the current status:
 // see ALLOWED_MITIGATION_TRANSITIONS in lib/governance/mitigations.ts.
 export const UpdateMitigationSchema = z
@@ -242,15 +308,25 @@ export const UpdateMitigationSchema = z
     status: z.enum(MitigationStatus).optional(),
     tracking: z
       .strictObject({
-        failureReason: z.string().max(2000).optional(),
-        blockedBy: z.string().max(2000).optional(),
-        verificationNotes: z.string().max(2000).optional(),
+        failureReason: text(1, LIMITS.note).optional(),
+        blockedBy: text(1, LIMITS.note).optional(),
+        verificationNotes: text(1, LIMITS.note).optional(),
         attemptCount: z.number().int().nonnegative().optional(),
       })
       .optional(),
   })
   .refine((body) => body.status !== undefined || body.tracking !== undefined, {
     message: "Provide status or tracking",
+  })
+  .superRefine((body, ctx) => {
+    const field = body.status && STATUS_NOTE_FIELD[body.status];
+    if (field && !body.tracking?.[field]) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["tracking", field],
+        message: "Add a note explaining this change.",
+      });
+    }
   });
 
 export const SystemListQuerySchema = z.object({

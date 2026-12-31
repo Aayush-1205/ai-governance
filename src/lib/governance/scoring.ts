@@ -90,9 +90,9 @@ export function scoreAssessment({
   riskThresholds?: RiskThresholds;
 }) {
   const base = (pillar: Pillar) => {
-    const values = ASSESSMENT_QUESTIONS.filter((q) => q.pillar === pillar)
-      .map((q) => answers[q.id])
-      .filter((value) => value !== "NA");
+    const given = ASSESSMENT_QUESTIONS.filter((q) => q.pillar === pillar).map((q) => answers[q.id]);
+    if (given.includes(undefined as never)) throw new Error(`Unanswered ${pillar} question`);
+    const values = given.filter((value) => value !== "NA");
     const sum = values.reduce<number>((total, value) => total + value, 0);
     // Every pillar has at least three questions that cannot be "NA".
     return Math.round((sum / (3 * values.length)) * 100);
@@ -129,4 +129,29 @@ export function scoreAssessment({
     overrideApplied,
     overridePillars: overrideApplied ? [...severe] : [],
   };
+}
+
+// For the wizard: a pillar score appears once its questions are all answered, and
+// the overall result only when every question is. Never produces NaN.
+export function previewAssessment({
+  answers,
+  ...input
+}: Omit<Parameters<typeof scoreAssessment>[0], "answers"> & {
+  answers: Partial<AssessmentAnswers>;
+}) {
+  const answered = (q: AssessmentQuestion) => answers[q.id] !== undefined;
+  const filled = Object.fromEntries(
+    ASSESSMENT_QUESTIONS.map((q) => [q.id, answers[q.id] ?? 0]),
+  ) as AssessmentAnswers;
+  // Each pillar depends only on its own answers, so placeholders do not leak across.
+  const result = scoreAssessment({ ...input, answers: filled });
+
+  const pillarScores: Partial<EnginePillarScores> = {};
+  for (const pillar of PILLARS) {
+    if (ASSESSMENT_QUESTIONS.filter((q) => q.pillar === pillar).every(answered)) {
+      pillarScores[pillar] = result.pillarScores[pillar];
+    }
+  }
+
+  return { pillarScores, result: ASSESSMENT_QUESTIONS.every(answered) ? result : null };
 }

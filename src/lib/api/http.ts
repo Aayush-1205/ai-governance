@@ -4,7 +4,7 @@ import { z } from "zod";
 
 export class ApiError extends Error {
   constructor(
-    readonly status: 400 | 404 | 409 | 500,
+    readonly status: 400 | 403 | 404 | 409 | 500,
     message: string,
     readonly details?: Record<string, string[]>,
   ) {

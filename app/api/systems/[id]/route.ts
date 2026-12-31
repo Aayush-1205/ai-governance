@@ -5,9 +5,12 @@ import { ApiError, handle, notFound, ok, readJson } from "@/src/lib/api/http";
 import { getWorkspaceContext } from "@/src/lib/auth/context";
 import { db } from "@/src/lib/db";
 import { writeAudit } from "@/src/lib/governance/audit";
-import { withOverdue } from "@/src/lib/governance/mitigations";
+import { isSeededSystem, SEEDED_DELETE_MESSAGE } from "@/src/lib/governance/demo";
+import { getAiSystemDetail } from "@/src/lib/governance/queries";
 import {
-  AiSystemProfileSchema,
+  AiSystemProfileInputSchema,
+  CLEARABLE_PROFILE_FIELDS,
+  GovernanceContextInputSchema,
   GovernanceContextSchema,
   UpdateAiSystemSchema,
 } from "@/src/lib/schemas";
@@ -16,8 +19,8 @@ type Context = { params: Promise<{ id: string }> };
 
 // Validates the merged objects, with error paths such as "profile.description".
 const MergedSchema = z.object({
-  profile: AiSystemProfileSchema.optional(),
-  governanceContext: GovernanceContextSchema.optional(),
+  profile: AiSystemProfileInputSchema.optional(),
+  governanceContext: GovernanceContextInputSchema.optional(),
 });
 
 const asObject = (value: unknown) => (value ?? {}) as Record<string, unknown>;
@@ -28,36 +31,9 @@ export async function GET(_request: NextRequest, { params }: Context) {
   return handle(async () => {
     const { id } = await params;
     const { organizationId } = await getWorkspaceContext();
-    const person = { select: { id: true, name: true, role: true } };
-
-    const system = await db.aiSystem.findFirst({
-      where: { id, organizationId, isDeleted: false },
-      include: {
-        owner: person,
-        assessments: { orderBy: { version: "desc" }, include: { assessedBy: person } },
-        mitigations: { orderBy: [{ dueDate: "asc" }, { createdAt: "asc" }] },
-      },
-    });
-    if (!system) throw notFound("AI system");
-
-    const { assessments, mitigations, ...rest } = system;
-    const auditLogs = await db.auditLog.findMany({
-      where: {
-        organizationId,
-        entityId: { in: [id, ...assessments.map((a) => a.id), ...mitigations.map((m) => m.id)] },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-      include: { actor: person },
-    });
-
-    return ok({
-      system: rest,
-      latestAssessment: assessments[0] ?? null,
-      assessments,
-      mitigations: mitigations.map(withOverdue),
-      auditLogs,
-    });
+    const detail = await getAiSystemDetail(organizationId, id);
+    if (!detail) throw notFound("AI system");
+    return ok(detail);
   });
 }
 
@@ -75,8 +51,17 @@ export async function PATCH(request: NextRequest, { params }: Context) {
       if (!existing) throw notFound("AI system");
 
       // Merge over the stored JSON first, then validate the complete object.
+      const nextProfile: Record<string, unknown> | undefined = profile && {
+        ...asObject(existing.profile),
+        ...profile,
+      };
+      // null removes an optional field. null on a required field fails validation below.
+      for (const key of CLEARABLE_PROFILE_FIELDS) {
+        if (nextProfile?.[key] === null) delete nextProfile[key];
+      }
+
       const merged = MergedSchema.parse({
-        profile: profile && { ...asObject(existing.profile), ...profile },
+        profile: nextProfile,
         governanceContext: governanceContext && {
           ...asObject(existing.governanceContext),
           ...governanceContext,
@@ -127,6 +112,9 @@ export async function DELETE(_request: NextRequest, { params }: Context) {
     const { id } = await params;
     const context = await getWorkspaceContext();
     const deletedAt = new Date();
+
+    // There is no login on the public demo, so visitors must not remove its sample data.
+    if (isSeededSystem(id)) throw new ApiError(403, SEEDED_DELETE_MESSAGE);
 
     await db.$transaction(async (tx) => {
       const { count } = await tx.aiSystem.updateMany({

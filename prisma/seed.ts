@@ -1,6 +1,8 @@
 // Idempotent demo data. Fixed ids + `update: {}` mean a re-run creates anything
 // missing and never overwrites rows that were edited afterwards.
 // Scores, risk levels, mitigations and due dates all come from the engine.
+// Dates are relative to now. `--reset` (npm run db:reseed) first deletes the demo
+// workspace and everything in it, including anything visitors added.
 import {
   PrismaClient,
   type AssessmentStatus,
@@ -8,6 +10,7 @@ import {
   type MitigationStatus,
 } from "@prisma/client";
 import type { z } from "zod";
+import { DEMO_ORG_SLUG } from "../src/lib/governance/demo";
 import { generateMitigations } from "../src/lib/governance/mitigations";
 import {
   METHODOLOGY_VERSION,
@@ -33,6 +36,8 @@ import {
 } from "../src/lib/schemas";
 
 const prisma = new PrismaClient();
+
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 const LEAD_EMAIL = "lead@demo.palnova.example";
 const REVIEWER_EMAIL = "reviewer@demo.palnova.example";
@@ -80,7 +85,7 @@ const systems: SeedSystem[] = [
     systemType: "CLASSIFICATION_SCORING",
     deploymentStage: "LIMITED_ROLLOUT",
     status: "CHANGES_REQUESTED",
-    assessedAt: "2026-11-03T10:00:00Z",
+    assessedAt: daysAgo(16),
     profile: {
       description: "Ranks inbound job applications against role requirements.",
       usagePurpose: "Shortlist candidates for recruiter review",
@@ -100,9 +105,10 @@ const systems: SeedSystem[] = [
     reviewerNotes: "Selection-rate gap across gender proxies needs correction.",
     progress: {
       BIAS_HIGH: { status: "IN_PROGRESS" },
-      TRANS_HIGH: {
-        status: "OVERDUE",
-        tracking: { failureReason: "Legal review of the notice wording is not finished." },
+      PRIV_HIGH: {
+        status: "COMPLETED",
+        completedAt: daysAgo(5),
+        tracking: { verificationNotes: "DPIA signed off.", attemptCount: 1 },
       },
     },
   },
@@ -113,7 +119,7 @@ const systems: SeedSystem[] = [
     systemType: "RAG_SYSTEM",
     deploymentStage: "PRODUCTION",
     status: "CONDITIONALLY_APPROVED",
-    assessedAt: "2026-10-12T09:30:00Z",
+    assessedAt: daysAgo(10),
     profile: {
       description: "Answers customer questions from the help centre knowledge base.",
       usagePurpose: "Deflect routine support tickets",
@@ -134,8 +140,13 @@ const systems: SeedSystem[] = [
     progress: {
       PRIV_HIGH: {
         status: "COMPLETED",
-        completedAt: "2026-10-20T16:00:00Z",
+        completedAt: daysAgo(3),
         tracking: { verificationNotes: "DPIA signed off.", attemptCount: 1 },
+      },
+      SEC_MED: {
+        status: "COMPLETED",
+        completedAt: daysAgo(2),
+        tracking: { verificationNotes: "Roles reviewed and guardrails enabled.", attemptCount: 1 },
       },
     },
   },
@@ -145,8 +156,8 @@ const systems: SeedSystem[] = [
     department: "Finance",
     systemType: "PREDICTIVE_ML",
     deploymentStage: "MONITORING",
-    status: "NEEDS_REASSESSMENT",
-    assessedAt: "2026-06-18T14:00:00Z",
+    status: "CHANGES_REQUESTED",
+    assessedAt: daysAgo(3),
     profile: {
       description: "Predicts default probability for consumer credit applications.",
       usagePurpose: "Inform lending decisions and credit limits",
@@ -163,7 +174,7 @@ const systems: SeedSystem[] = [
       complianceFrameworks: ["GDPR", "EU AI Act"],
     },
     answers: answers([3, 2, 3, 2], [3, 2, 2, "NA"], [2, 3, 2, "NA"], [1, 1, 2, 2]),
-    reviewerNotes: "Drift detected since the last review; adverse-action reasons are unclear.",
+    reviewerNotes: "Adverse-action reasons are unclear and drift monitoring is only ad-hoc.",
     progress: {
       TRANS_HIGH: {
         status: "BLOCKED",
@@ -178,7 +189,7 @@ const systems: SeedSystem[] = [
     systemType: "LLM",
     deploymentStage: "INTERNAL_PILOT",
     status: "IN_REVIEW",
-    assessedAt: "2026-12-22T11:00:00Z",
+    assessedAt: daysAgo(2),
     profile: {
       description: "Summarises patient-reported symptoms and suggests an urgency band.",
       usagePurpose: "Support nurses in prioritising intake",
@@ -196,6 +207,11 @@ const systems: SeedSystem[] = [
     reviewerNotes: "Under-triage rate must be measured before any patient-facing use.",
     progress: {
       BIAS_HIGH: { status: "IN_PROGRESS" },
+      TRANS_MED: {
+        status: "COMPLETED",
+        completedAt: daysAgo(1),
+        tracking: { verificationNotes: "Model card published.", attemptCount: 1 },
+      },
     },
   },
   {
@@ -205,7 +221,7 @@ const systems: SeedSystem[] = [
     systemType: "AGENTIC_WORKFLOW",
     deploymentStage: "STAGING",
     status: "APPROVED",
-    assessedAt: "2026-12-01T15:45:00Z",
+    assessedAt: daysAgo(8),
     profile: {
       description: "Reviews pull requests and proposes fixes for engineers to accept.",
       usagePurpose: "Catch defects before human review",
@@ -224,7 +240,7 @@ const systems: SeedSystem[] = [
     progress: {
       SEC_MED: {
         status: "COMPLETED",
-        completedAt: "2026-12-10T12:00:00Z",
+        completedAt: daysAgo(4),
         tracking: { verificationNotes: "Scanner blocks seeded test secrets.", attemptCount: 1 },
       },
     },
@@ -232,12 +248,18 @@ const systems: SeedSystem[] = [
 ];
 
 async function main() {
+  if (process.argv.includes("--reset")) {
+    // Cascades to the workspace's users, systems, assessments, mitigations and audit log.
+    const { count } = await prisma.organization.deleteMany({ where: { slug: DEMO_ORG_SLUG } });
+    console.log(`Reset: removed ${count} demo workspace.`);
+  }
+
   const org = await prisma.organization.upsert({
-    where: { slug: "palnova-demo" },
+    where: { slug: DEMO_ORG_SLUG },
     update: {},
     create: {
       name: "Palnova Demo Workspace",
-      slug: "palnova-demo",
+      slug: DEMO_ORG_SLUG,
       email: "hello@demo.palnova.example",
       plan: "PRO",
       status: "ACTIVE",
